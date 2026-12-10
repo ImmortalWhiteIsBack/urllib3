@@ -1090,6 +1090,7 @@ def _ssl_wrap_socket_and_match_hostname(
         and not ca_cert_data
         and default_ssl_context
         and hasattr(context, "load_default_certs")
+        and context.verify_mode != ssl.CERT_NONE
     ):
         context.load_default_certs()
 

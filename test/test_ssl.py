@@ -7,6 +7,7 @@ from unittest import mock
 
 import pytest
 
+from urllib3 import connection
 from urllib3.exceptions import ProxySchemeUnsupported, SSLError
 from urllib3.util import ssl_
 
@@ -123,6 +124,37 @@ class TestSSL:
         ssl_.ssl_wrap_socket(sock)
 
         context.load_default_certs.assert_called_with()
+
+    def test_wrap_socket_cert_none_does_not_load_default_certs(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        context = mock.create_autospec(ssl_.SSLContext)
+        context.load_default_certs = mock.Mock()
+        context.verify_mode = ssl.CERT_NONE
+        context.check_hostname = False
+
+        monkeypatch.setattr(connection, "create_urllib3_context", lambda **_: context)
+        monkeypatch.setattr(connection, "ssl_wrap_socket", lambda **_: mock.Mock())
+
+        connection._ssl_wrap_socket_and_match_hostname(
+            mock.Mock(),
+            cert_reqs=ssl.CERT_NONE,
+            ssl_version=None,
+            ssl_minimum_version=None,
+            ssl_maximum_version=None,
+            cert_file=None,
+            key_file=None,
+            key_password=None,
+            ca_certs=None,
+            ca_cert_dir=None,
+            ca_cert_data=None,
+            assert_hostname=None,
+            assert_fingerprint=None,
+            server_hostname="example.com",
+            ssl_context=None,
+        )
+
+        context.load_default_certs.assert_not_called()
 
     def test_wrap_socket_no_ssltransport(self) -> None:
         with mock.patch("urllib3.util.ssl_.SSLTransport", None):
